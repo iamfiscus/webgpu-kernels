@@ -1,0 +1,49 @@
+{
+  "tunableSpace": { "MAX_WORKGROUP_SIZE": [64, 128, 256] },
+  "cases": [
+    {
+      "name": "skip-rmsnorm-f32-decode-1x4096",
+      "preset": "model",
+      "vars": { "rows": 1, "hidden": 4096 },
+      "attrs": { "epsilon": 0.000001 },
+      "inputs": {
+        "x": { "shape": [1, 4096], "dtype": "float32", "dist": "normal", "seed": 215, "scale": 1 },
+        "skip": { "shape": [1, 4096], "dtype": "float32", "dist": "normal", "seed": 216, "scale": 1 },
+        "weight": { "shape": [4096], "dtype": "float32", "dist": "uniform", "seed": 217, "scale": 0.1, "offset": 1 }
+      },
+      "outputs": { "y": { "shape": [1, 4096], "dtype": "float32" }, "sum": { "shape": [1, 4096], "dtype": "float32" } },
+      "bench": {
+        "primary": true,
+        "metrics": [{ "type": "bandwidth", "value": "4 * (4 * args.rows * args.hidden + args.hidden)" }]
+      },
+      "provenance": { "notes": "Single-token decode, 7B-class hidden size. Dispatch-bound." }
+    },
+    {
+      "name": "skip-rmsnorm-f32-prefill-512x4096",
+      "preset": "stress",
+      "vars": { "rows": 512, "hidden": 4096 },
+      "attrs": { "epsilon": 0.000001 },
+      "inputs": {
+        "x": { "shape": [512, 4096], "dtype": "float32", "dist": "normal", "seed": 215, "scale": 1 },
+        "skip": { "shape": [512, 4096], "dtype": "float32", "dist": "normal", "seed": 216, "scale": 1 },
+        "weight": { "shape": [4096], "dtype": "float32", "dist": "uniform", "seed": 217, "scale": 0.1, "offset": 1 }
+      },
+      "outputs": { "y": { "shape": [512, 4096], "dtype": "float32" }, "sum": { "shape": [512, 4096], "dtype": "float32" } },
+      "bench": { "metrics": [{ "type": "bandwidth", "value": "4 * (4 * args.rows * args.hidden + args.hidden)" }] },
+      "provenance": { "notes": "512-token prefill. Memory-bound; this is where the register cache should show." }
+    },
+    {
+      "name": "skip-rmsnorm-f32-prefill-2048x4096",
+      "preset": "stress",
+      "vars": { "rows": 2048, "hidden": 4096 },
+      "attrs": { "epsilon": 0.000001 },
+      "inputs": {
+        "x": { "shape": [2048, 4096], "dtype": "float32", "dist": "normal", "seed": 215, "scale": 1 },
+        "skip": { "shape": [2048, 4096], "dtype": "float32", "dist": "normal", "seed": 216, "scale": 1 },
+        "weight": { "shape": [4096], "dtype": "float32", "dist": "uniform", "seed": 217, "scale": 0.1, "offset": 1 }
+      },
+      "outputs": { "y": { "shape": [2048, 4096], "dtype": "float32" }, "sum": { "shape": [2048, 4096], "dtype": "float32" } },
+      "bench": { "metrics": [{ "type": "bandwidth", "value": "4 * (4 * args.rows * args.hidden + args.hidden)" }] }
+    }
+  ]
+}

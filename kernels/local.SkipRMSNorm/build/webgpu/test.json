@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "name": "decode_1x4096_vec4_cached",
+      "attrs": { "epsilon": 0.000001 },
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [1, 4096], "data": { "kind": "normal", "seed": 1, "scale": 1 } },
+        "skip": { "dtype": "float32", "shape": [1, 4096], "data": { "kind": "normal", "seed": 2, "scale": 1 } },
+        "weight": { "dtype": "float32", "shape": [4096], "data": { "kind": "uniform", "seed": 3, "scale": 0.1, "offset": 1 } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [1, 4096], "tolerance": 0.00001 },
+        "sum": { "dtype": "float32", "shape": [1, 4096], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "rank3_batch_vec4_partial_lanes",
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [2, 3, 20], "data": { "kind": "fillFloat32", "sinStep": 0.13, "cosStep": 0.29 } },
+        "skip": { "dtype": "float32", "shape": [2, 3, 20], "data": { "kind": "fillFloat32", "sinStep": 0.31, "cosStep": 0.07 } },
+        "weight": { "dtype": "float32", "shape": [20], "data": { "kind": "uniform", "seed": 4, "scale": 0.5, "offset": 0.75 } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [2, 3, 20], "tolerance": 0.00001 },
+        "sum": { "dtype": "float32", "shape": [2, 3, 20], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "hidden_6_scalar_fallback",
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [3, 6], "data": { "kind": "values", "values": [1, 2, 3, 4, 5, 6, -1, 0, 1, 0, -1, 0, 100, 200, 300, 400, 500, 600] } },
+        "skip": { "dtype": "float32", "shape": [3, 6], "data": { "kind": "values", "values": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0] } },
+        "weight": { "dtype": "float32", "shape": [6], "data": { "kind": "values", "values": [1, 1, 1, 2, 2, 2] } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [3, 6], "tolerance": 0.00001 },
+        "sum": { "dtype": "float32", "shape": [3, 6], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "hidden_20000_too_wide_for_cache",
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [2, 20000], "data": { "kind": "normal", "seed": 5, "scale": 1 } },
+        "skip": { "dtype": "float32", "shape": [2, 20000], "data": { "kind": "normal", "seed": 6, "scale": 1 } },
+        "weight": { "dtype": "float32", "shape": [20000], "data": { "kind": "uniform", "seed": 7, "scale": 0.1, "offset": 1 } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [2, 20000], "tolerance": 0.00001 },
+        "sum": { "dtype": "float32", "shape": [2, 20000], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "zero_row_epsilon_guards_nan",
+      "attrs": { "epsilon": 0.00001 },
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [1, 8], "data": { "kind": "values", "values": [0, 0, 0, 0, 0, 0, 0, 0] } },
+        "skip": { "dtype": "float32", "shape": [1, 8], "data": { "kind": "values", "values": [0, 0, 0, 0, 0, 0, 0, 0] } },
+        "weight": { "dtype": "float32", "shape": [8], "data": { "kind": "values", "values": [1, 1, 1, 1, 1, 1, 1, 1] } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [1, 8], "tolerance": 0 },
+        "sum": { "dtype": "float32", "shape": [1, 8], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "prefill_rows_past_65535",
+      "inputs": {
+        "x": { "dtype": "float32", "shape": [70000, 16], "data": { "kind": "normal", "seed": 8, "scale": 1 } },
+        "skip": { "dtype": "float32", "shape": [70000, 16], "data": { "kind": "normal", "seed": 9, "scale": 1 } },
+        "weight": { "dtype": "float32", "shape": [16], "data": { "kind": "uniform", "seed": 10, "scale": 0.1, "offset": 1 } }
+      },
+      "outputs": {
+        "y": { "dtype": "float32", "shape": [70000, 16], "tolerance": 0.00001 },
+        "sum": { "dtype": "float32", "shape": [70000, 16], "tolerance": 0 }
+      }
+    },
+    {
+      "name": "float16_decode_1x2048",
+      "inputs": {
+        "x": { "dtype": "float16", "shape": [1, 2048], "data": { "kind": "normal", "seed": 11, "scale": 1 } },
+        "skip": { "dtype": "float16", "shape": [1, 2048], "data": { "kind": "normal", "seed": 12, "scale": 1 } },
+        "weight": { "dtype": "float16", "shape": [2048], "data": { "kind": "uniform", "seed": 13, "scale": 0.1, "offset": 1 } }
+      },
+      "outputs": {
+        "y": { "dtype": "float16", "shape": [1, 2048], "tolerance": 0.002 },
+        "sum": { "dtype": "float16", "shape": [1, 2048], "tolerance": 0.002 }
+      }
+    }
+  ]
+}

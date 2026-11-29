@@ -1,0 +1,36 @@
+{
+  "name": "local.SwiGLU",
+  "id": "_local_swiglu_webgpu_3eb55bd",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "webgpu"
+  },
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "bench.json": "v9RLIxMCv/Wmzhp3Tx+Bs/xQCr9gR1Il36b8WWK8Epo=",
+      "manifest.json": "PrVb2i+OS18j7J6RtkB+HUTVNG8jJA0K13xFNGi60CA=",
+      "swiglu-vec4.wgsl.jinja": "cmd8K2ZDheOtbslKXVg0pyg5T6BAPc325We1/2sKGrU=",
+      "swiglu.wgsl.jinja": "5ydgAGagJb8Xo3d4DFEJVF1vwKzqFNPYP972EHMZZ9s=",
+      "test.json": "78uH6LjnvCzjHOrLK/1mezJGMO1Q/zczzpV+uI4npCU="
+    }
+  },
+  "provenance": {
+    "kernel": {
+      "sha": "0000000000000000000000000000000000000000",
+      "dirty": true
+    }
+  },
+  "webgpu": {
+    "manifestSpec": "2.1",
+    "variants": {
+      "same_shape_vec4": [
+        "swiglu-vec4.wgsl.jinja"
+      ],
+      "same_shape": [
+        "swiglu.wgsl.jinja"
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "tunableSpace": { "WORKGROUP_SIZE": [64, 128, 256] },
+  "cases": [
+    {
+      "name": "swiglu-f32-llama-ffn-1x11008",
+      "preset": "model",
+      "vars": { "dtype": "float32", "count": 11008 },
+      "inputs": {
+        "gate": { "shape": [1, 11008], "dtype": "float32", "dist": "normal", "seed": 102, "scale": 2 },
+        "up": { "shape": [1, 11008], "dtype": "float32", "dist": "normal", "seed": 103, "scale": 1 }
+      },
+      "outputs": { "y": { "shape": [1, 11008], "dtype": "float32" } },
+      "bench": {
+        "primary": true,
+        "metrics": [{ "type": "bandwidth", "value": "args.count * dtypeBytes(args.dtype) * 3" }]
+      },
+      "provenance": { "notes": "Single-token decode step through a 7B-class FFN (intermediate size 11008)." }
+    },
+    {
+      "name": "swiglu-f32-prefill-512x11008",
+      "preset": "stress",
+      "vars": { "dtype": "float32", "count": 5636096 },
+      "inputs": {
+        "gate": { "shape": [512, 11008], "dtype": "float32", "dist": "normal", "seed": 102, "scale": 2 },
+        "up": { "shape": [512, 11008], "dtype": "float32", "dist": "normal", "seed": 103, "scale": 1 }
+      },
+      "outputs": { "y": { "shape": [512, 11008], "dtype": "float32" } },
+      "bench": { "metrics": [{ "type": "bandwidth", "value": "args.count * dtypeBytes(args.dtype) * 3" }] },
+      "provenance": { "notes": "512-token prefill; DRAM-bound." }
+    }
+  ]
+}

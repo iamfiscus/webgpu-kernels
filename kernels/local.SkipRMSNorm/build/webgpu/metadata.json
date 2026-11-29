@@ -1,0 +1,36 @@
+{
+  "name": "local.SkipRMSNorm",
+  "id": "_local_skiprmsnorm_webgpu_2c78f85",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "webgpu"
+  },
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "bench.json": "gZSUJaaaxE9JyEnWwCNnlMmHBbhlBK2Y9hYFj+etcjA=",
+      "manifest.json": "LHj4VIfCDt/S42rDDa4uD4Kv6l6EySjV+QAvAnbXbZE=",
+      "skip-rmsnorm-vec4.wgsl.jinja": "C7zsdOnAM6DfSUyIURoONBssY1eUvi4cOA7wHlV6qQ4=",
+      "skip-rmsnorm.wgsl.jinja": "zX95JnbNV5C9uaJKbvdaH/06F18BqOGoJIWsZpMiPdE=",
+      "test.json": "ho6aTOlgLIGkSCs2Mj7+iXrsgBc/yd+N8OeJAA4WJPw="
+    }
+  },
+  "provenance": {
+    "kernel": {
+      "sha": "0000000000000000000000000000000000000000",
+      "dirty": true
+    }
+  },
+  "webgpu": {
+    "manifestSpec": "2.1",
+    "variants": {
+      "row_vec4_cached": [
+        "skip-rmsnorm-vec4.wgsl.jinja"
+      ],
+      "row_scalar": [
+        "skip-rmsnorm.wgsl.jinja"
+      ]
+    }
+  }
+}

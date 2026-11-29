@@ -1,0 +1,69 @@
+{
+  "domain": "local",
+  "name": "SwiGLU",
+  "sinceVersion": 1,
+  "description": "Fused SwiGLU gate: y = silu(gate) * up, where silu(x) = x * sigmoid(x). Replaces a Sigmoid + Mul + Mul chain (three dispatches) with one.",
+  "inputs": {
+    "gate": { "dtype": "T" },
+    "up": { "dtype": "T" }
+  },
+  "outputs": {
+    "y": { "dtype": "T", "rank": "ranks.gate", "shape": "shapes.gate" }
+  },
+  "typeConstraints": { "T": ["float32", "float16"] },
+  "tunables": { "WORKGROUP_SIZE": { "default": 256 } },
+  "variants": [
+    {
+      "id": "same_shape_vec4",
+      "priority": 20,
+      "when": [
+        "sameShape(shapes.gate, shapes.up)",
+        "numel(shapes.gate) > 0",
+        "numel(shapes.gate) % 4 == 0",
+        "f16Ok(dtypes.T)"
+      ],
+      "derive": { "scalar": "dtypes.T", "vectorScalar": "\"vec4<\" ~ dtypes.T ~ \">\"" },
+      "passes": [
+        {
+          "id": "main",
+          "name": "SwiGLU.Vec4",
+          "shader": "swiglu-vec4.wgsl.jinja",
+          "bindings": ["gate_vec4", "up_vec4", "y_vec4", "params_vec4"],
+          "dispatch": {
+            "x": "min(ceilDiv(numel(shapes.gate) / 4, tunables.WORKGROUP_SIZE), 65535)",
+            "y": "ceilDiv(ceilDiv(numel(shapes.gate) / 4, tunables.WORKGROUP_SIZE), 65535)",
+            "z": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "same_shape",
+      "when": ["sameShape(shapes.gate, shapes.up)", "f16Ok(dtypes.T)"],
+      "derive": { "scalar": "dtypes.T" },
+      "passes": [
+        {
+          "id": "main",
+          "name": "SwiGLU",
+          "shader": "swiglu.wgsl.jinja",
+          "bindings": ["gate_scalar", "up_scalar", "y_scalar", "params_scalar"],
+          "dispatch": {
+            "x": "min(ceilDiv(numel(shapes.gate), tunables.WORKGROUP_SIZE), 65535)",
+            "y": "ceilDiv(ceilDiv(numel(shapes.gate), tunables.WORKGROUP_SIZE), 65535)",
+            "z": 1
+          }
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "gate_vec4": { "name": "gate", "elementType": "$vectorScalar" },
+    "up_vec4": { "name": "up", "elementType": "$vectorScalar" },
+    "y_vec4": { "name": "y", "elementType": "$vectorScalar" },
+    "params_vec4": { "name": "params", "struct": [{ "name": "count", "type": "u32", "value": "numel(shapes.gate) / 4" }] },
+    "gate_scalar": { "name": "gate", "elementType": "$scalar" },
+    "up_scalar": { "name": "up", "elementType": "$scalar" },
+    "y_scalar": { "name": "y", "elementType": "$scalar" },
+    "params_scalar": { "name": "params", "struct": [{ "name": "count", "type": "u32", "value": "numel(shapes.gate)" }] }
+  }
+}

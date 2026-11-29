@@ -1,0 +1,20 @@
+{{ env.wgsl.resourceDeclarations }}
+
+// Fused SwiGLU, four elements per invocation: y = gate * sigmoid(gate) * up.
+// Math runs in f32 even for f16 storage, so exp() cannot overflow at |x| > ~11.
+@compute @workgroup_size({{ tunables.WORKGROUP_SIZE }})
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  // 2D-folded flat index: gid.y carries the bits past the per-axis dispatch limit.
+  let i = gid.x + gid.y * {{ DISPATCH_FOLD_WIDTH }}u * {{ tunables.WORKGROUP_SIZE }}u;
+  if (i >= params.count) {
+    return;
+  }
+  let g = vec4<f32>(gate[i]);
+  let u = vec4<f32>(up[i]);
+  let r = g / (vec4<f32>(1.0) + exp(-g)) * u;
+{% if scalar == "f16" %}
+  y[i] = vec4<f16>(r);
+{% else %}
+  y[i] = r;
+{% endif %}
+}

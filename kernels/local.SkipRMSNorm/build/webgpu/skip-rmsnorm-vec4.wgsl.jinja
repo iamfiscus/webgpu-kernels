@@ -1,0 +1,54 @@
+{{ env.wgsl.resourceDeclarations }}
+
+// One workgroup per row. Each lane loads its ITEMS vec4 slots of x + skip ONCE,
+// keeps them in registers across the reduction, then writes sum and y.
+// Global traffic per row: read x, skip, weight; write sum, y (vs. re-reading
+// x + skip after the reduction, which costs two extra row reads).
+const HIDDEN: u32 = {{ hidden }}u;
+const HIDDEN_V: u32 = {{ hiddenVec }}u;
+const WG: u32 = {{ wg }}u;
+const ITEMS: u32 = {{ items }}u;
+
+var<workgroup> partials: array<f32, WG>;
+
+@compute @workgroup_size(WG, 1, 1)
+fn main(@builtin(workgroup_id) wg_id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+  let row = wg_id.x + wg_id.y * params.rowStride;
+  // Uniform per workgroup, so the early return cannot strand a barrier.
+  if (row >= params.rows) {
+    return;
+  }
+  let tid = lid.x;
+  let base = row * HIDDEN_V;
+
+  var cache: array<vec4<f32>, ITEMS>;
+  var acc = 0.0;
+  for (var k = 0u; k < ITEMS; k = k + 1u) {
+    let i = tid + k * WG;
+    if (i < HIDDEN_V) {
+      let v = vec4<f32>(x[base + i]) + vec4<f32>(skip[base + i]);
+      cache[k] = v;
+      acc = acc + dot(v, v);
+    }
+  }
+
+  // Workgroup tree reduction (WG is a power of two).
+  partials[tid] = acc;
+  workgroupBarrier();
+  for (var s = WG / 2u; s > 0u; s = s / 2u) {
+    if (tid < s) {
+      partials[tid] = partials[tid] + partials[tid + s];
+    }
+    workgroupBarrier();
+  }
+  let inv = inverseSqrt(partials[0] / f32(HIDDEN) + params.epsilon);
+
+  for (var k = 0u; k < ITEMS; k = k + 1u) {
+    let i = tid + k * WG;
+    if (i < HIDDEN_V) {
+      let v = cache[k];
+      sum[base + i] = {{ vectorScalar }}(v);
+      y[base + i] = {{ vectorScalar }}(v * inv * vec4<f32>(weight[i]));
+    }
+  }
+}

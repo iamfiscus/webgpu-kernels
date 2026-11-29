@@ -1,0 +1,17 @@
+{{ env.wgsl.resourceDeclarations }}
+
+// Fused SwiGLU, one element per invocation. Fallback for sizes not divisible by 4.
+@compute @workgroup_size({{ tunables.WORKGROUP_SIZE }})
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let i = gid.x + gid.y * {{ DISPATCH_FOLD_WIDTH }}u * {{ tunables.WORKGROUP_SIZE }}u;
+  if (i >= params.count) {
+    return;
+  }
+  let g = f32(gate[i]);
+  let r = g / (1.0 + exp(-g)) * f32(up[i]);
+{% if scalar == "f16" %}
+  y[i] = f16(r);
+{% else %}
+  y[i] = r;
+{% endif %}
+}

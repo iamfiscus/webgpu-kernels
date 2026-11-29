@@ -1,0 +1,85 @@
+{
+  "domain": "local",
+  "name": "SkipRMSNorm",
+  "sinceVersion": 1,
+  "description": "Fused residual add + RMSNorm: sum = x + skip; y = sum * rsqrt(mean(sum^2) + epsilon) * weight. Both y and sum are written, since sum is the next layer's residual stream. One workgroup per row.",
+  "inputs": {
+    "x": { "dtype": "T" },
+    "skip": { "dtype": "T" },
+    "weight": { "dtype": "T", "rank": 1 }
+  },
+  "outputs": {
+    "y": { "dtype": "T", "rank": "ranks.x", "shape": "shapes.x" },
+    "sum": { "dtype": "T", "rank": "ranks.x", "shape": "shapes.x" }
+  },
+  "attributes": { "epsilon": { "default": 0.000001 } },
+  "typeConstraints": { "T": ["float32", "float16"] },
+  "tunables": { "MAX_WORKGROUP_SIZE": { "default": 256 } },
+  "derive": {
+    "hiddenSize": "dim(shapes.x, -1)",
+    "rowCount": "numel(shapes.x) / max(1, dim(shapes.x, -1))",
+    "wgVec4": "max(1, min(tunables.MAX_WORKGROUP_SIZE, device.limits.maxComputeInvocationsPerWorkgroup, device.limits.maxComputeWorkgroupSizeX, pow2ceil(ceilDiv(hiddenSize, 4))))",
+    "wgScalar": "max(1, min(tunables.MAX_WORKGROUP_SIZE, device.limits.maxComputeInvocationsPerWorkgroup, device.limits.maxComputeWorkgroupSizeX, pow2ceil(hiddenSize)))",
+    "rowStride": "max(1, min(rowCount, min(device.limits.maxComputeWorkgroupsPerDimension, 65535)))",
+    "contract": "attrs.epsilon >= 0 and ranks.x >= 1 and hiddenSize > 0 and sameShape(shapes.x, shapes.skip) and dim(shapes.weight, 0) == hiddenSize and f16Ok(dtypes.T)",
+    "rowDispatchFits": "rowCount <= min(device.limits.maxComputeWorkgroupsPerDimension, 65535) * min(device.limits.maxComputeWorkgroupsPerDimension, 65535)"
+  },
+  "when": ["contract", "rowDispatchFits"],
+  "variants": [
+    {
+      "id": "row_vec4_cached",
+      "priority": 20,
+      "when": ["hiddenSize % 4 == 0", "ceilDiv(hiddenSize / 4, wgVec4) <= 16", "wgVec4 * 4 <= device.limits.maxComputeWorkgroupStorageSize"],
+      "derive": { "scalar": "dtypes.T", "vectorScalar": "\"vec4<\" ~ dtypes.T ~ \">\"" },
+      "passes": [
+        {
+          "id": "main",
+          "name": "SkipRMSNorm.Vec4Cached",
+          "shader": "skip-rmsnorm-vec4.wgsl.jinja",
+          "derive": {
+            "hidden": "hiddenSize",
+            "hiddenVec": "hiddenSize / 4",
+            "wg": "wgVec4",
+            "items": "ceilDiv(hiddenSize / 4, wgVec4)"
+          },
+          "bindings": ["x_vec4", "skip_vec4", "weight_vec4", "y_vec4", "sum_vec4", "params"],
+          "dispatch": { "x": "rowStride", "y": "ceilDiv(rowCount, rowStride)", "z": 1 }
+        }
+      ]
+    },
+    {
+      "id": "row_scalar",
+      "when": ["wgScalar * 4 <= device.limits.maxComputeWorkgroupStorageSize"],
+      "derive": { "scalar": "dtypes.T" },
+      "passes": [
+        {
+          "id": "main",
+          "name": "SkipRMSNorm",
+          "shader": "skip-rmsnorm.wgsl.jinja",
+          "derive": { "hidden": "hiddenSize", "wg": "wgScalar" },
+          "bindings": ["x_scalar", "skip_scalar", "weight_scalar", "y_scalar", "sum_scalar", "params"],
+          "dispatch": { "x": "rowStride", "y": "ceilDiv(rowCount, rowStride)", "z": 1 }
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "x_vec4": { "arg": "x", "name": "x", "elementType": "$vectorScalar" },
+    "skip_vec4": { "arg": "skip", "name": "skip", "elementType": "$vectorScalar" },
+    "weight_vec4": { "arg": "weight", "name": "weight", "elementType": "$vectorScalar" },
+    "y_vec4": { "arg": "y", "name": "y", "elementType": "$vectorScalar" },
+    "sum_vec4": { "arg": "sum", "name": "sum", "elementType": "$vectorScalar" },
+    "x_scalar": { "arg": "x", "name": "x", "elementType": "$scalar" },
+    "skip_scalar": { "arg": "skip", "name": "skip", "elementType": "$scalar" },
+    "weight_scalar": { "arg": "weight", "name": "weight", "elementType": "$scalar" },
+    "y_scalar": { "arg": "y", "name": "y", "elementType": "$scalar" },
+    "sum_scalar": { "arg": "sum", "name": "sum", "elementType": "$scalar" },
+    "params": {
+      "struct": [
+        { "name": "rows", "type": "u32", "value": "rowCount" },
+        { "name": "rowStride", "type": "u32", "value": "rowStride" },
+        { "name": "epsilon", "type": "f32", "value": "attrs.epsilon" }
+      ]
+    }
+  }
+}

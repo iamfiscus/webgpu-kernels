@@ -1,0 +1,41 @@
+{{ env.wgsl.resourceDeclarations }}
+
+// Fallback: any hidden size. Writes sum on the first pass and re-reads it for
+// the normalize pass (sum is this kernel's own output, so no extra input reads).
+const HIDDEN: u32 = {{ hidden }}u;
+const WG: u32 = {{ wg }}u;
+
+var<workgroup> partials: array<f32, WG>;
+
+@compute @workgroup_size(WG, 1, 1)
+fn main(@builtin(workgroup_id) wg_id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+  let row = wg_id.x + wg_id.y * params.rowStride;
+  if (row >= params.rows) {
+    return;
+  }
+  let tid = lid.x;
+  let base = row * HIDDEN;
+
+  var acc = 0.0;
+  for (var i = tid; i < HIDDEN; i = i + WG) {
+    let v = f32(x[base + i]) + f32(skip[base + i]);
+    sum[base + i] = {{ scalar }}(v);
+    acc = acc + v * v;
+  }
+
+  partials[tid] = acc;
+  workgroupBarrier();
+  for (var s = WG / 2u; s > 0u; s = s / 2u) {
+    if (tid < s) {
+      partials[tid] = partials[tid] + partials[tid + s];
+    }
+    workgroupBarrier();
+  }
+  let inv = inverseSqrt(partials[0] / f32(HIDDEN) + params.epsilon);
+
+  // Each lane re-reads only the sum elements it wrote itself, so no barrier
+  // is needed for the storage writes above.
+  for (var i = tid; i < HIDDEN; i = i + WG) {
+    y[base + i] = {{ scalar }}(f32(sum[base + i]) * inv * f32(weight[i]));
+  }
+}

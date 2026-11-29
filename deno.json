@@ -1,0 +1,9 @@
+{
+  "tasks": {
+    "meta": "deno run --allow-read --allow-write scripts/build-metadata.ts",
+    "test": "deno run --allow-read --allow-net=127.0.0.1 --unstable-webgpu scripts/run.ts test",
+    "bench": "deno run --allow-read --allow-net=127.0.0.1,huggingface.co,cas-bridge.xethub.hf.co,cdn-lfs.hf.co --unstable-webgpu scripts/run.ts bench",
+    "cloud-test": "deno run --allow-read --allow-env=SANDBOX_URL,RUN_TOKEN --allow-net scripts/cloud-test.ts"
+  },
+  "nodeModulesDir": "none"
+}
